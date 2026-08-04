@@ -159,6 +159,30 @@ button:hover {
     line-height: 1.2;
 }
 
+#resultsTable thead th:first-child {
+    left: 0;
+    z-index: 4;
+}
+
+#resultsTable tbody td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-clip: padding-box;
+}
+
+#resultsTable tbody tr:nth-child(odd) td:first-child {
+    background-color: #f9f9f9;
+}
+
+#resultsTable tbody tr:nth-child(even) td:first-child {
+    background-color: #e9e9e9;
+}
+
+#resultsTable tbody tr.highlighted-row td:first-child {
+    background-color: #ffeeba !important;
+}
+
 th, td {
     border: 1px solid #cccccc; /* Light gray border color */
     padding: 4px 8px; /* Reduced padding for a more compact look */
