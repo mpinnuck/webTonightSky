@@ -155,8 +155,56 @@ Composite score:
    ```bash
    git clone https://github.com/mpinnuck/webTonightSky.git
    cd TonightSky
+   python3 -m venv venv
+   source venv/bin/activate
    pip install -r requirements.txt
    ```
+
+### Run Locally
+
+From the project directory, activate the virtual environment and start Flask:
+
+```bash
+source venv/bin/activate
+flask --app wsTonightSky run --host 127.0.0.1 --port 5000
+```
+
+Then open [http://127.0.0.1:5000/app/index.html](http://127.0.0.1:5000/app/index.html)
+in your browser. The shorter URL [http://127.0.0.1:5000/app](http://127.0.0.1:5000/app)
+also redirects to the app.
+
+### Deploy to Cloud Server
+
+Use [`deploy.sh`](deploy.sh) from the project directory to sync the local
+application files to the cloud server configured in the script:
+
+```bash
+./deploy.sh --dry-run  # Preview the changes
+./deploy.sh           # Apply the sync
+```
+
+Before deploying, check that the SSH key, remote host, and destination in the
+script match your server, and that `rsync` is installed locally and remotely.
+The sync uses `rsync --delete`, so files at the destination that are absent
+from the local project may be removed.
+
+### Optional Server Horizon File
+
+Tonight's Best can use a server-wide horizon file at `data/horizon.hrz` when
+no custom horizon profile is selected. The repository includes
+[`data/horizon.example.hrz`](data/horizon.example.hrz) as a small example. To
+use it, copy it to the configured filename:
+
+```bash
+cp data/horizon.example.hrz data/horizon.hrz
+```
+
+The `.hrz` format has an optional comment, then a point count followed by one
+`azimuth altitude` pair per line, in degrees. Azimuth is measured clockwise
+from north; altitude is above the horizon. Replace the example points with
+measurements of your local skyline. The example file is not loaded
+automatically. This server-wide file is separate from horizon profiles
+managed or imported in the app.
 
 ## Issues
 - Query OR logic is still a TODO.

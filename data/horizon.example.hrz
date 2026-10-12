@@ -1,0 +1,10 @@
+# Example local skyline: point count, then azimuth (clockwise from north) and altitude in degrees.
+8
+0 12
+45 16
+90 8
+135 5
+180 10
+225 18
+270 7
+315 6
