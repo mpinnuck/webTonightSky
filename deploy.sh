@@ -6,8 +6,20 @@ REMOTE="ubuntu@168.138.106.96"
 DEST="/var/www/tonightsky/"
 
 DRY_RUN=""
-if [[ "${1:-}" == "--dry-run" ]]; then
-  DRY_RUN="--dry-run"
+RESTART=false
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY_RUN="--dry-run" ;;
+    --restart) RESTART=true ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      echo "Usage: $0 [--dry-run] [--restart]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [[ -n "$DRY_RUN" ]]; then
   echo "DRY RUN - no files will be transferred."
 fi
 
@@ -48,4 +60,20 @@ rsync -avz --delete $DRY_RUN \
   -e "ssh -i $SSH_KEY" \
   ./ "$REMOTE:$DEST"
 
-echo "Deploy complete to $REMOTE:$DEST"
+if [[ -n "$DRY_RUN" ]]; then
+  echo "Dry run complete; no files were transferred."
+  if [[ "$RESTART" == true ]]; then
+    echo "Dry run: skipping TonightSky service restart."
+  fi
+else
+  echo "Deploy complete to $REMOTE:$DEST"
+  if [[ "$RESTART" == true ]]; then
+    echo "Restarting TonightSky on $REMOTE..."
+    if ! ssh -t -i "$SSH_KEY" "$REMOTE" \
+      "sudo systemctl restart tonightsky && systemctl is-active --quiet tonightsky"; then
+      echo "TonightSky restart or service check failed on $REMOTE." >&2
+      exit 1
+    fi
+    echo "TonightSky restarted and is active."
+  fi
+fi

@@ -186,7 +186,12 @@ application files to the cloud server configured in the script:
 ```bash
 ./deploy.sh --dry-run  # Preview the changes
 ./deploy.sh           # Apply the sync
+./deploy.sh --restart # Sync, then restart the TonightSky service
 ```
+
+`make deploy-restart` also syncs and restarts. Restarting requires sudo
+permission on the server and may prompt for the remote user's password.
+Combining `--dry-run --restart` previews the sync without restarting.
 
 Before deploying, check that the SSH key, remote host, and destination in the
 script match your server, and that `rsync` is installed locally and remotely.
