@@ -37,10 +37,9 @@ MOON_WEIGHT = 1.0 / 6.0
 MAG_BRIGHT = 4.0
 MAG_FAINT = 14.0
 
-# Size-fit target: the fraction of the frame's limiting dimension the
-# object's major axis should fill for a "well framed" score of 1.0.
+# Size-fit target: fraction of the most-filled frame axis.
 SIZE_FILL_LOW = 0.4
-SIZE_FILL_HIGH = 0.8
+SIZE_FILL_HIGH = 0.9
 
 # Base score when an object's size is missing from the catalog.
 # Type-specific fallbacks can override this in unknown_size_score().
@@ -122,13 +121,11 @@ def unknown_size_score(object_type):
 
 def score_size_fit(size_str, fov_width_arcmin, fov_height_arcmin, object_type=None):
     """
-    Score how well the object fills the frame, 0-1. Peaks (1.0) when
-    the object's major axis fills between SIZE_FILL_LOW and the frame's
-    major (larger) dimension. Falls off on the under-fill side; scores
-    0 if the object can't fit inside the frame.
-    For explicit WxH/W/H sizes, both axes are enforced; for single-value
-    sizes, only the major-axis fit is enforced because the minor axis is
-    unknown in most catalogs.
+    Score how well the object fills the frame, 0-1. Full credit requires
+    40-90% fill; smaller objects and nearly full frames are penalised.
+    For explicit WxH/W/H sizes, the most-filled axis determines the score,
+    assuming the object's axes can be aligned with the frame. For single
+    values, only the major axis is considered because the minor is unknown.
 
     Unknown size returns a type-aware fallback score so genuinely good
     nebula targets with missing catalog size are not buried, while
@@ -154,23 +151,17 @@ def score_size_fit(size_str, fov_width_arcmin, fov_height_arcmin, object_type=No
     if fov_major <= 0 or fov_minor <= 0 or major <= 0 or minor <= 0:
         return unknown_size_score(object_type)
 
-    if major > fov_major:
-        return 0.0
-
-    # Only enforce minor-axis fit when the catalog explicitly provides it.
-    # Single-value sizes are typically major-axis-only measurements.
-    if has_explicit_minor_axis and minor > fov_minor:
-        return 0.0
-
     fill_fraction = major / fov_major
+    if has_explicit_minor_axis:
+        fill_fraction = max(fill_fraction, minor / fov_minor)
 
     if fill_fraction < SIZE_FILL_LOW:
         return (fill_fraction / SIZE_FILL_LOW) ** 2
     if fill_fraction <= SIZE_FILL_HIGH:
         return 1.0
-    # Near-full framing is intentionally considered excellent rather than
-    # over-penalised, as long as the target still fits in the frame.
-    return 1.0
+    if fill_fraction >= 1.0:
+        return 0.0
+    return ((1.0 - fill_fraction) / (1.0 - SIZE_FILL_HIGH)) ** 2
 
 
 def score_brightness(magnitude):

@@ -103,13 +103,18 @@ Composite score:
 
 ### 1. Size Score (Gate)
 - Parses `Size` as either a single value (`12.9`) or `WxH` (`6.0x4.0`) in arcminutes.
-- Uses the object's major axis against the limiting frame dimension (`min(fov_width, fov_height)`).
+- For two-axis sizes, uses the larger of major-axis/frame-long-axis and
+  minor-axis/frame-short-axis fill, assuming the object can be aligned with
+  the frame. For a single size, only the major-axis fill is known.
 - Piecewise behavior:
-  - If object does not fit: score `0.0`.
-  - If underfilled: score `(fill_fraction / 0.4)^2`.
-  - If well framed (`0.4 <= fill_fraction <= 0.8`): score `1.0`.
-  - If oversized but still fitting: the score tapers back down toward `0.0`.
+  - Below 40% fill: score `(fill_fraction / 0.4)^2`.
+  - Between 40% and 90% fill: score `1.0`.
+  - Above 90% and below 100%: score `((1 - fill_fraction) / 0.1)^2`
+    (0.25 at 95%).
+  - At or above 100% fill: score `0.0`.
 - Unknown or unparsable size uses type-aware fallback values.
+- Catalog sizes can omit faint outer nebulosity; scoring cannot detect that
+  an object's actual extent is larger than its catalog entry.
 
 ### 2. Brightness Score
 - Magnitude is normalized to `[0, 1]` between:

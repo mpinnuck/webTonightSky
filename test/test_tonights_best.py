@@ -160,15 +160,26 @@ def test_scoring_helpers():
     check("size parse None -> None", parse_size_arcmin(None) is None)
     check("size parse garbage -> None", parse_size_arcmin("abc") is None)
 
-    # Object filling ~60% of a 60 arcmin frame -> right in the sweet spot
+    # Check the preferred framing range and both sides of its boundary.
     fov = 60.0
     check(
-        "size fit peaks in the 40-80% sweet spot",
-        score_size_fit("36", fov, fov) == 1.0,
+        "size fit is ideal from 40% to 90% frame fill",
+        score_size_fit("24", fov, fov) == 1.0
+        and score_size_fit("36", fov, fov) == 1.0
+        and score_size_fit("54", fov, fov) == 1.0,
     )
     check(
-        "size fit keeps near-full-frame objects highly ranked",
-        score_size_fit("58", fov, fov) == 1.0,
+        "size fit is penalised below 40% and above 90%",
+        score_size_fit("23", fov, fov) < 1.0
+        and score_size_fit("55", fov, fov) < 1.0,
+    )
+    check(
+        "95% frame fill is strongly penalised",
+        abs(score_size_fit("57", fov, fov) - 0.25) < 1e-9,
+    )
+    check(
+        "100% frame fill scores zero",
+        score_size_fit("60", fov, fov) == 0.0,
     )
     check(
         "size fit drops for a tiny object",
@@ -178,10 +189,7 @@ def test_scoring_helpers():
         "size fit penalises under-fill quadratically, not linearly",
         # NGC 6744 (15.5') in a Skywatcher Quattro 150P + ASI2600 FOV
         # (~107.7 x 72.0 arcmin, major dimension 107.7): fill fraction
-        # ~14.4%, well under the 40% sweet-spot floor. A linear ramp
-        # scored this ~0.54 (too generous for an object that's
-        # genuinely small and lost in the frame); squared, it should
-        # land close to 0.13.
+        # ~14.4%, well under the 40% sweet-spot floor.
         abs(score_size_fit("15.5", 107.7, 72.0) - 0.130) < 0.01,
     )
     check(
@@ -201,12 +209,23 @@ def test_scoring_helpers():
         score_size_fit("32 x 26", 40, 24) == 0.0,
     )
     check(
+        "near-full short axis is penalised even when the long axis fits",
+        abs(score_size_fit("32 x 22.8", 40, 24) - 0.25) < 1e-9,
+    )
+    check(
         "single-value size is treated as major-axis-only for fit gating",
         score_size_fit("32.4", 40, 24) > 0.0,
     )
     check(
         "single-value size still scores zero when major axis exceeds frame",
         score_size_fit("32.4", 30, 24) == 0.0,
+    )
+    c925 = EquipmentSettings(
+        focal_length_mm=2350, aperture_mm=235, sensor_width_mm=23.4, sensor_height_mm=15.7
+    )
+    check(
+        "C925 NGC 2052 catalog size falls in the preferred range",
+        score_size_fit("18x12", c925.fov_width_arcmin, c925.fov_height_arcmin) == 1.0,
     )
     check(
         "size fit unknown size assumes small framing fit",
